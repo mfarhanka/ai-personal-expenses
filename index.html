@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Dashboard</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js for Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-600 text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wide">💰 SpendWise</h1>
+            <span class="text-sm bg-blue-700 px-3 py-1 rounded-full">Personal Expense Tracker</span>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="container mx-auto p-4 md:p-8 max-w-6xl">
+        
+        <!-- Top Stats Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm text-gray-500 uppercase font-semibold">Total Expenses</p>
+                <p id="totalExpenses" class="text-3xl font-bold text-gray-900 mt-1">$0.00</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm text-gray-500 uppercase font-semibold">Highest Category</p>
+                <p id="topCategory" class="text-3xl font-bold text-blue-600 mt-1">—</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm text-gray-500 uppercase font-semibold">Total Transactions</p>
+                <p id="totalTransactions" class="text-3xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+        </div>
+
+        <!-- Dashboard Core: Form, Chart, and Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Add Expense Form -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Log New Expense</h2>
+                <form id="expenseForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Description</label>
+                        <input type="text" id="descInput" required placeholder="e.g., Grocery shopping" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Amount ($)</label>
+                        <input type="number" id="amountInput" required step="0.01" min="0.01" placeholder="0.00" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Category</label>
+                        <select id="categoryInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Food">Food & Dining</option>
+                            <option value="Rent">Rent & Housing</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Transport">Transportation</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Date</label>
+                        <input type="date" id="dateInput" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition duration-200 shadow-sm">
+                        Add Expense
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right Column: Chart & History Table -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Chart Breakdown -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold mb-2 text-gray-700">Category Breakdown</h2>
+                    <div class="w-full max-h-[300px] flex justify-center">
+                        <canvas id="expenseChart" width="400" height="250"></canvas>
+                    </div>
+                </div>
+
+                <!-- Expense History Table -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-gray-700">Transaction History</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-100 text-gray-500 text-sm font-semibold uppercase">
+                                    <th class="p-4">Date</th>
+                                    <th class="p-4">Description</th>
+                                    <th class="p-4">Category</th>
+                                    <th class="p-4 text-right">Amount</th>
+                                    <th class="p-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenseTableBody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamic rows go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- App Logic / JavaScript -->
+    <script>
+        // Set default date picker to today
+        document.getElementById('dateInput').valueAsDate = new Date();
+
+        // Sample initial data if local storage is empty
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [
+            { id: 1, desc: 'Groceries Store', amount: 84.50, category: 'Food', date: '2026-05-28' },
+            { id: 2, desc: 'Monthly Rent', amount: 1200.00, category: 'Rent', date: '2026-05-01' },
+            { id: 3, desc: 'Electric Bill', amount: 112.30, category: 'Utilities', date: '2026-05-15' },
+            { id: 4, desc: 'Movie Night', amount: 35.00, category: 'Entertainment', date: '2026-05-29' }
+        ];
+
+        let myChart;
+
+        // Initialize App
+        function init() {
+            updateDashboard();
+            setupChart();
+        }
+
+        // Calculate and Update UI Components
+        function updateDashboard() {
+            const tableBody = document.getElementById('expenseTableBody');
+            tableBody.innerHTML = '';
+            
+            let total = 0;
+            let categoryTotals = {};
+
+            // Sort expenses by date descending
+            expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            expenses.forEach(exp => {
+                total += exp.amount;
+                categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+
+                // Create Table Row
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-50 transition";
+                row.innerHTML = `
+                    <td class="p-4 text-gray-600">${exp.date}</td>
+                    <td class="p-4 font-medium text-gray-900">${exp.desc}</td>
+                    <td class="p-4">
+                        <span class="px-2 py-1 rounded-md text-xs font-semibold ${getCategoryClass(exp.category)}">
+                            ${exp.category}
+                        </span>
+                    </td>
+                    <td class="p-4 text-right font-bold text-gray-900">$${exp.amount.toFixed(2)}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteExpense(${exp.id})" class="text-red-500 hover:text-red-700 font-medium">Delete</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Update Stats Cards
+            document.getElementById('totalExpenses').innerText = `$${total.toFixed(2)}`;
+            document.getElementById('totalTransactions').innerText = expenses.length;
+            
+            // Find Top Category
+            let topCat = '—';
+            let maxSpend = 0;
+            for (const [cat, amt] of Object.entries(categoryTotals)) {
+                if (amt > maxSpend) {
+                    maxSpend = amt;
+                    topCat = cat;
+                }
+            }
+            document.getElementById('topCategory').innerText = topCat;
+
+            // Save to LocalStorage
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+
+            // Refresh Chart if it exists
+            if (myChart) {
+                updateChartData(categoryTotals);
+            }
+        }
+
+        // Style helper for categories
+        function getCategoryClass(category) {
+            const classes = {
+                'Food': 'bg-green-100 text-green-800',
+                'Rent': 'bg-purple-100 text-purple-800',
+                'Utilities': 'bg-yellow-100 text-yellow-800',
+                'Entertainment': 'bg-pink-100 text-pink-800',
+                'Transport': 'bg-blue-100 text-blue-800',
+                'Other': 'bg-gray-100 text-gray-800'
+            };
+            return classes[category] || 'bg-gray-100 text-gray-800';
+        }
+
+        // Add New Expense Form Handler
+        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const desc = document.getElementById('descInput').value;
+            const amount = parseFloat(document.getElementById('amountInput').value);
+            const category = document.getElementById('categoryInput').value;
+            const date = document.getElementById('dateInput').value;
+
+            const newExpense = {
+                id: Date.now(), // simple unique id
+                desc,
+                amount,
+                category,
+                date
+            };
+
+            expenses.push(newExpense);
+            updateDashboard();
+
+            // Clear form (except date)
+            document.getElementById('descInput').value = '';
+            document.getElementById('amountInput').value = '';
+        });
+
+        // Delete Expense Handler
+        function deleteExpense(id) {
+            expenses = expenses.filter(exp => exp.id !== id);
+            updateDashboard();
+        }
+
+        // Initialize Chart.js Bar Chart
+        function setupChart() {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Other'],
+                    datasets: [{
+                        label: 'Spending ($)',
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.6)',  // Green
+                            'rgba(147, 51, 234, 0.6)', // Purple
+                            'rgba(234, 179, 8, 0.6)',  // Yellow
+                            'rgba(244, 63, 94, 0.6)',  // Pink
+                            'rgba(59, 130, 246, 0.6)', // Blue
+                            'rgba(107, 114, 128, 0.6)' // Gray
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Populate chart data immediately after setting up
+            updateDashboard();
+        }
+
+        function updateChartData(categoryTotals) {
+            const categories = ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Other'];
+            const data = categories.map(cat => categoryTotals[cat] || 0);
+            
+            myChart.data.datasets[0].data = data;
+            myChart.update();
+        }
+
+        // Run on load
+        window.onload = init;
+    </script>
+</body>
+</html>
