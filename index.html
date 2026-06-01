@@ -26,7 +26,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <p class="text-sm text-gray-500 uppercase font-semibold">Total Expenses</p>
-                <p id="totalExpenses" class="text-3xl font-bold text-gray-900 mt-1">$0.00</p>
+                <p id="totalExpenses" class="text-3xl font-bold text-gray-900 mt-1">RM0.00</p>
             </div>
             <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <p class="text-sm text-gray-500 uppercase font-semibold">Highest Category</p>
@@ -50,7 +50,7 @@
                         <input type="text" id="descInput" required placeholder="e.g., Grocery shopping" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-600 mb-1">Amount ($)</label>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Amount (RM)</label>
                         <input type="number" id="amountInput" required step="0.01" min="0.01" placeholder="0.00" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
@@ -159,7 +159,7 @@
                             ${exp.category}
                         </span>
                     </td>
-                    <td class="p-4 text-right font-bold text-gray-900">$${exp.amount.toFixed(2)}</td>
+                    <td class="p-4 text-right font-bold text-gray-900">RM${exp.amount.toFixed(2)}</td>
                     <td class="p-4 text-center">
                         <button onclick="deleteExpense(${exp.id})" class="text-red-500 hover:text-red-700 font-medium">Delete</button>
                     </td>
@@ -168,7 +168,7 @@
             });
 
             // Update Stats Cards
-            document.getElementById('totalExpenses').innerText = `$${total.toFixed(2)}`;
+            document.getElementById('totalExpenses').innerText = `RM${total.toFixed(2)}`;
             document.getElementById('totalTransactions').innerText = expenses.length;
             
             // Find Top Category
@@ -244,7 +244,7 @@
                 data: {
                     labels: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Other'],
                     datasets: [{
-                        label: 'Spending ($)',
+                        label: 'Spending (RM)',
                         data: [0, 0, 0, 0, 0, 0],
                         backgroundColor: [
                             'rgba(34, 197, 94, 0.6)',  // Green
