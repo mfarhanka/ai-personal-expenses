@@ -213,9 +213,19 @@ try {
     $update = readTelegramUpdate();
     $message = $update['message'] ?? $update['edited_message'] ?? [];
     $chatId = (int) ($message['chat']['id'] ?? 0);
+    $text = trim((string) ($message['text'] ?? ''));
     $photos = $message['photo'] ?? [];
 
     if ($chatId <= 0) {
+        echo json_encode(['ok' => true], JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    if ($text === '/start') {
+        sendTelegramMessage(
+            $chatId,
+            'Welcome to CekalPadu SpendWise. Send a receipt photo and I will extract the expense details and add the record to your dashboard.'
+        );
         echo json_encode(['ok' => true], JSON_UNESCAPED_SLASHES);
         exit;
     }
