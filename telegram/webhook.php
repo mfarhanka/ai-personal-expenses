@@ -35,12 +35,18 @@ function telegramRequest(string $method, array $payload = []): array
     return $response['result'] ?? [];
 }
 
-function sendTelegramMessage(int $chatId, string $text): void
+function sendTelegramMessage(int $chatId, string $text, ?array $replyMarkup = null): void
 {
-    telegramRequest('sendMessage', [
+    $payload = [
         'chat_id' => $chatId,
         'text' => $text,
-    ]);
+    ];
+
+    if ($replyMarkup !== null) {
+        $payload['reply_markup'] = $replyMarkup;
+    }
+
+    telegramRequest('sendMessage', $payload);
 }
 
 function httpJsonRequest(string $url, array $payload, array $headers = []): array
@@ -254,7 +260,17 @@ try {
 
     sendTelegramMessage(
         $chatId,
-        'Added expense: ' . $expense['desc'] . ' | RM' . number_format((float) $expense['amount'], 2) . ' | ' . $expense['category'] . ' | ' . $expense['date']
+        'Added expense: ' . $expense['desc'] . ' | RM' . number_format((float) $expense['amount'], 2) . ' | ' . $expense['category'] . ' | ' . $expense['date'],
+        [
+            'inline_keyboard' => [
+                [
+                    [
+                        'text' => 'View Dashboard',
+                        'url' => 'https://aiexpenses.cekalpadu.my/',
+                    ],
+                ],
+            ],
+        ]
     );
 
     echo json_encode(['ok' => true, 'expense' => $expense], JSON_UNESCAPED_SLASHES);
