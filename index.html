@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal Expense Dashboard</title>
+    <title>CekalPadu SpendWise</title>
     <!-- Tailwind CSS for Styling -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <!-- Chart.js for Visualizations -->
@@ -14,7 +14,7 @@
     <!-- Navbar -->
     <nav class="bg-blue-600 text-white p-4 shadow-md">
         <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold tracking-wide">💰 SpendWise</h1>
+            <h1 class="text-xl font-bold tracking-wide">💰 CekalPadu SpendWise</h1>
             <span class="text-sm bg-blue-700 px-3 py-1 rounded-full">Personal Expense Tracker</span>
         </div>
     </nav>
@@ -117,20 +117,25 @@
         // Set default date picker to today
         document.getElementById('dateInput').valueAsDate = new Date();
 
-        // Sample initial data if local storage is empty
-        let expenses = JSON.parse(localStorage.getItem('expenses')) || [
-            { id: 1, desc: 'Groceries Store', amount: 84.50, category: 'Food', date: '2026-05-28' },
-            { id: 2, desc: 'Monthly Rent', amount: 1200.00, category: 'Rent', date: '2026-05-01' },
-            { id: 3, desc: 'Electric Bill', amount: 112.30, category: 'Utilities', date: '2026-05-15' },
-            { id: 4, desc: 'Movie Night', amount: 35.00, category: 'Entertainment', date: '2026-05-29' }
-        ];
+        let expenses = [];
 
         let myChart;
 
         // Initialize App
-        function init() {
-            updateDashboard();
+        async function init() {
+            await loadExpenses();
             setupChart();
+            updateDashboard();
+        }
+
+        async function loadExpenses() {
+            const response = await fetch('api/expenses.php');
+            if (!response.ok) {
+                throw new Error('Failed to load expenses.');
+            }
+
+            const payload = await response.json();
+            expenses = Array.isArray(payload.expenses) ? payload.expenses : [];
         }
 
         // Calculate and Update UI Components
@@ -182,9 +187,6 @@
             }
             document.getElementById('topCategory').innerText = topCat;
 
-            // Save to LocalStorage
-            localStorage.setItem('expenses', JSON.stringify(expenses));
-
             // Refresh Chart if it exists
             if (myChart) {
                 updateChartData(categoryTotals);
@@ -205,7 +207,7 @@
         }
 
         // Add New Expense Form Handler
-        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+        document.getElementById('expenseForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
             const desc = document.getElementById('descInput').value;
@@ -213,15 +215,28 @@
             const category = document.getElementById('categoryInput').value;
             const date = document.getElementById('dateInput').value;
 
-            const newExpense = {
-                id: Date.now(), // simple unique id
+            const payload = {
                 desc,
                 amount,
                 category,
                 date
             };
 
-            expenses.push(newExpense);
+            const response = await fetch('api/expenses.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                alert('Failed to save expense.');
+                return;
+            }
+
+            const result = await response.json();
+            expenses.push(result.expense);
             updateDashboard();
 
             // Clear form (except date)
@@ -230,7 +245,16 @@
         });
 
         // Delete Expense Handler
-        function deleteExpense(id) {
+        async function deleteExpense(id) {
+            const response = await fetch(`api/expenses.php?id=${id}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                alert('Failed to delete expense.');
+                return;
+            }
+
             expenses = expenses.filter(exp => exp.id !== id);
             updateDashboard();
         }
@@ -265,9 +289,6 @@
                     }
                 }
             });
-
-            // Populate chart data immediately after setting up
-            updateDashboard();
         }
 
         function updateChartData(categoryTotals) {
@@ -279,7 +300,11 @@
         }
 
         // Run on load
-        window.onload = init;
+        window.onload = () => {
+            init().catch(() => {
+                alert('Failed to load the dashboard data.');
+            });
+        };
     </script>
 </body>
 </html>
